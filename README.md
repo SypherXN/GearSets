@@ -7,8 +7,11 @@ not count.
 
 ## Commands
 
-All commands require `gearsets.admin`, granted to operators by default.
+`/gearsets info [set]` is available to everyone; every other subcommand requires `gearsets.admin`,
+granted to operators by default.
 
+- `/gearsets info [set]` — show each configured set's name and full bonus list in chat (`set` limits
+  it to one set).
 - `/gearsets give <player> <set> [all|head|chest|legs|feet]` — give an online player a tagged set
   (default `all`) or one piece. If the inventory is full, overflow drops at the player and the
   sender is told how many pieces dropped.
@@ -51,8 +54,15 @@ Existing installations keep their own `sets.yml`. Copy the `grinder:` and `range
 Malformed entries are logged and skipped. Reload keeps the previous configuration if the file
 cannot be loaded or every listed set is invalid. Use `sets: {}` to clear all sets.
 
-Set pieces are ordinary configured items: GearSets adds no attribute modifiers and does not set
-unbreakable. Only the configured combat, potion and display features apply.
+Set pieces keep their configured leather material, so set tints still work, but their vanilla leather
+armor values are replaced at issue time with a netherite-plus baseline: armor 4/9/7/4, toughness 4,
+knockback resistance 0.15, and durability 480/680/640/560 for head/chest/legs/feet. Durability is
+real and finite — pieces are not unbreakable. These stats are fixed in code, not configurable, and
+are not affected by `sets.yml`.
+
+Newly issued pieces show a set-colored, bold-named tooltip listing their configured full-set
+bonuses. Changing `sets.yml` requires reissuing pieces for tooltips and colors; the stats above
+apply only to pieces issued by this plugin version, so upgrade the jar and reissue.
 
 ## PvP and CrazyEnchantments
 
@@ -88,6 +98,9 @@ no live-server test: aura visuals, event ordering with other plugins, and Paper 
 behaviour still need a server smoke test.
 
 Smoke steps: install the jar on the Paper/Sakura 26.2 test server, run `/gearsets give <you> yeti`,
-confirm four coloured leather pieces and the DUST aura, verify one PvP hit in each direction against
+confirm four coloured leather pieces with bold names and the DUST aura, and hover one piece: the
+tooltip must read `+4 Armor` (not `+5`, which would mean the leather base stacked) plus
+`+4 Armor Toughness` and durability 480. Wearing the full set must total 24 armour points, and a
+piece must break after its durability runs out. Then verify one PvP hit in each direction against
 a second player, test Phantom's Speed pulse and its expiry after unequipping one piece, then
 `/gearsets reload` and `/gearsets debug`. Do not deploy from this workspace.

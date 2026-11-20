@@ -25,7 +25,7 @@ import java.util.Map;
 public final class GearSetsCommand implements BasicCommand {
 
     private static final String PERMISSION = "gearsets.admin";
-    private static final List<String> SUBCOMMANDS = List.of("give", "list", "reload", "debug");
+    private static final List<String> SUBCOMMANDS = List.of("info", "give", "list", "reload", "debug");
     private static final List<String> PIECE_ARGS = List.of("all", "head", "chest", "legs", "feet");
 
     private final GearSetsPlugin plugin;
@@ -36,28 +36,29 @@ public final class GearSetsCommand implements BasicCommand {
         this.service = service;
     }
 
-    @Override
-    public boolean canUse(CommandSender sender) {
-        return sender.hasPermission(PERMISSION);
-    }
-
+    /**
+     * {@code info} is player-facing, so the command itself is registration-open; the admin
+     * subcommands check {@link #PERMISSION} in {@link #execute} instead.
+     */
     @Override
     public String permission() {
-        return PERMISSION;
+        return null;
     }
 
     @Override
     public void execute(CommandSourceStack source, String[] args) {
         CommandSender sender = source.getSender();
-        if (!canUse(sender)) {
+        if (args.length == 0) {
+            info(sender, null);
+            return;
+        }
+        String subcommand = args[0].toLowerCase(Locale.ROOT);
+        if (!subcommand.equals("info") && !sender.hasPermission(PERMISSION)) {
             sender.sendMessage(Component.text("You do not have permission to use GearSets.", NamedTextColor.RED));
             return;
         }
-        if (args.length == 0) {
-            usage(sender);
-            return;
-        }
-        switch (args[0].toLowerCase(Locale.ROOT)) {
+        switch (subcommand) {
+            case "info" -> info(sender, args.length > 1 ? args[1] : null);
             case "list" -> list(sender);
             case "reload" -> reload(sender);
             case "debug" -> debug(sender);
@@ -66,12 +67,54 @@ public final class GearSetsCommand implements BasicCommand {
         }
     }
 
+    /**
+     * Player-facing description of the configured sets, built from the same lore as the issued
+     * pieces so the menu and the tooltip cannot drift apart.
+     */
+    private void info(CommandSender sender, String requested) {
+        if (service.sets().isEmpty()) {
+            sender.sendMessage(Component.text("No gear sets are loaded.", NamedTextColor.GRAY));
+            return;
+        }
+        Collection<GearSet> sets;
+        if (requested == null) {
+            sets = service.sets().values();
+        } else {
+            GearSet set = service.sets().get(requested.toLowerCase(Locale.ROOT));
+            if (set == null) {
+                sender.sendMessage(Component.text("Unknown set '" + requested + "'. Known: "
+                        + String.join(", ", service.sets().keySet()), NamedTextColor.RED));
+                return;
+            }
+            sets = List.of(set);
+        }
+        for (GearSet set : sets) {
+            sender.sendMessage(Component.text()
+                    .append(Component.text(set.name(), set.display().color()))
+                    .append(Component.text(" (" + set.id() + ")", NamedTextColor.DARK_GRAY))
+                    .build());
+            List<Component> lore = ItemFactory.lore(set);
+            if (lore.isEmpty()) {
+                sender.sendMessage(Component.text(" - no bonuses configured", NamedTextColor.GRAY));
+                continue;
+            }
+            for (int i = 2; i < lore.size(); i++) {
+                sender.sendMessage(Component.text(" - ", NamedTextColor.DARK_GRAY).append(lore.get(i)));
+            }
+        }
+    }
+
     @Override
     public Collection<String> suggest(CommandSourceStack source, String[] args) {
+        boolean admin = source.getSender().hasPermission(PERMISSION);
+        List<String> visible = admin ? SUBCOMMANDS : List.of("info");
         if (args.length <= 1) {
-            return matching(SUBCOMMANDS, args.length == 0 ? "" : args[0]);
+            return matching(visible, args.length == 0 ? "" : args[0]);
         }
-        if (!args[0].equalsIgnoreCase("give")) {
+        if (args[0].equalsIgnoreCase("info")) {
+            return args.length == 2 ? matching(service.sets().keySet(), args[1]) : List.of();
+        }
+        if (!args[0].equalsIgnoreCase("give") || !admin) {
             return List.of();
         }
         if (args.length == 2) {
@@ -192,7 +235,8 @@ public final class GearSetsCommand implements BasicCommand {
     }
 
     private void usage(CommandSender sender) {
-        sender.sendMessage(Component.text("Usage: /gearsets give <player> <set> [piece|all] | list | reload | debug",
+        sender.sendMessage(Component.text(
+                "Usage: /gearsets info [set] | give <player> <set> [piece|all] | list | reload | debug",
                 NamedTextColor.GRAY));
     }
 
