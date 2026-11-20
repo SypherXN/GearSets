@@ -19,7 +19,7 @@
 #   tridents and dispenser shots are excluded). Applies to PvP and PvE.
 # effects.potion-effects: optional list of TYPE:level (level 1 = amplifier 0). Applied as short
 #   refreshed pulses while the set is complete, never over a stronger or equal external effect.
-#   Example (Phantom): "SPEED:1".
+#   Example (Phantom): "SPEED:4".
 # display.color: hex colour used by the aura, item names and leather tint.
 # display.particles.interval-ticks: aura interval per player, in 10-tick task steps (minimum 10).
 # display.leather-tint: dye leather pieces with the set colour when given.
@@ -76,7 +76,7 @@ sets:
       damage-taken: 0.0
       knockback: 0.0
       potion-effects:
-        - "SPEED:1"
+        - "SPEED:4"
     display:
       color: "#FF4E6A"
       particles:

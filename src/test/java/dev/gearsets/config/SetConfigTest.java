@@ -171,6 +171,8 @@ class SetConfigTest {
         assertEquals(5.0, yaml.getDouble("sets.ranger.effects.damage-taken"), 0.0);
         assertEquals(List.of("SPEED:4"), yaml.getStringList("sets.ranger.effects.potion-effects"));
         assertEquals("#4E9B40", yaml.getString("sets.ranger.display.color"));
+
+        assertEquals(List.of("SPEED:4"), yaml.getStringList("sets.phantom.effects.potion-effects"));
     }
 
     @Test
