@@ -1,0 +1,216 @@
+package dev.gearsets.command;
+
+import dev.gearsets.GearSetsPlugin;
+import dev.gearsets.config.GearSet;
+import dev.gearsets.item.ItemFactory;
+import dev.gearsets.logic.SetDetector;
+import dev.gearsets.service.GearSetsService;
+import io.papermc.paper.command.brigadier.BasicCommand;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public final class GearSetsCommand implements BasicCommand {
+
+    private static final String PERMISSION = "gearsets.admin";
+    private static final List<String> SUBCOMMANDS = List.of("give", "list", "reload", "debug");
+    private static final List<String> PIECE_ARGS = List.of("all", "head", "chest", "legs", "feet");
+
+    private final GearSetsPlugin plugin;
+    private final GearSetsService service;
+
+    public GearSetsCommand(GearSetsPlugin plugin, GearSetsService service) {
+        this.plugin = plugin;
+        this.service = service;
+    }
+
+    @Override
+    public boolean canUse(CommandSender sender) {
+        return sender.hasPermission(PERMISSION);
+    }
+
+    @Override
+    public String permission() {
+        return PERMISSION;
+    }
+
+    @Override
+    public void execute(CommandSourceStack source, String[] args) {
+        CommandSender sender = source.getSender();
+        if (!canUse(sender)) {
+            sender.sendMessage(Component.text("You do not have permission to use GearSets.", NamedTextColor.RED));
+            return;
+        }
+        if (args.length == 0) {
+            usage(sender);
+            return;
+        }
+        switch (args[0].toLowerCase(Locale.ROOT)) {
+            case "list" -> list(sender);
+            case "reload" -> reload(sender);
+            case "debug" -> debug(sender);
+            case "give" -> give(sender, args);
+            default -> usage(sender);
+        }
+    }
+
+    @Override
+    public Collection<String> suggest(CommandSourceStack source, String[] args) {
+        if (args.length <= 1) {
+            return matching(SUBCOMMANDS, args.length == 0 ? "" : args[0]);
+        }
+        if (!args[0].equalsIgnoreCase("give")) {
+            return List.of();
+        }
+        if (args.length == 2) {
+            return matching(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
+        }
+        if (args.length == 3) {
+            return matching(service.sets().keySet(), args[2]);
+        }
+        if (args.length == 4) {
+            return matching(PIECE_ARGS, args[3]);
+        }
+        return List.of();
+    }
+
+    private void give(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            usage(sender);
+            return;
+        }
+        Player target = Bukkit.getPlayerExact(args[1]);
+        if (target == null) {
+            sender.sendMessage(Component.text("Player '" + args[1] + "' is not online.", NamedTextColor.RED));
+            return;
+        }
+        GearSet set = service.sets().get(args[2].toLowerCase(Locale.ROOT));
+        if (set == null) {
+            sender.sendMessage(Component.text("Unknown set '" + args[2] + "'. Known: "
+                    + String.join(", ", service.sets().keySet()), NamedTextColor.RED));
+            return;
+        }
+
+        List<GearSet.Piece> pieces = new ArrayList<>();
+        String pieceArg = args.length > 3 ? args[3] : "all";
+        if (pieceArg.equalsIgnoreCase("all")) {
+            pieces.addAll(set.pieces().values());
+        } else {
+            EquipmentSlot slot = slotOf(pieceArg);
+            if (slot == null) {
+                sender.sendMessage(Component.text("Unknown piece '" + pieceArg + "'. Use all, head, chest, legs or feet.",
+                        NamedTextColor.RED));
+                return;
+            }
+            pieces.add(set.pieces().get(slot));
+        }
+
+        List<ItemStack> items = new ArrayList<>();
+        for (GearSet.Piece piece : pieces) {
+            items.add(ItemFactory.create(set, piece, service.setKey(), service.pieceKey()));
+        }
+        Map<Integer, ItemStack> leftover = target.getInventory().addItem(items.toArray(new ItemStack[0]));
+        for (ItemStack drop : leftover.values()) {
+            target.getWorld().dropItemNaturally(target.getLocation(), drop);
+        }
+        sender.sendMessage(Component.text("Gave ", NamedTextColor.GRAY)
+                .append(Component.text(pieceArg.equalsIgnoreCase("all") ? "the full " + set.name() + " set" : pieces.get(0).name(),
+                        set.display().color()))
+                .append(Component.text(" to " + target.getName() + ".", NamedTextColor.GRAY)));
+        if (!leftover.isEmpty()) {
+            sender.sendMessage(Component.text(leftover.size()
+                    + " piece(s) did not fit and were dropped at the player.", NamedTextColor.YELLOW));
+        }
+    }
+
+    private void list(CommandSender sender) {
+        if (service.sets().isEmpty()) {
+            sender.sendMessage(Component.text("No gear sets are loaded.", NamedTextColor.GRAY));
+            return;
+        }
+        sender.sendMessage(Component.text("Gear sets:", NamedTextColor.GRAY));
+        for (GearSet set : service.sets().values()) {
+            GearSet.Effects effects = set.effects();
+            String stats = String.format(Locale.ROOT, " +%.1f%% dealt, -%.1f%% taken%s",
+                    effects.damageDealt(), effects.damageTaken(),
+                    effects.knockback() > 0 ? String.format(Locale.ROOT, ", -%.1f%% knockback", effects.knockback()) : "");
+            sender.sendMessage(Component.text(" - ", NamedTextColor.DARK_GRAY)
+                    .append(Component.text(set.id(), NamedTextColor.GRAY))
+                    .append(Component.text(" " + set.name(), set.display().color()))
+                    .append(Component.text(stats, NamedTextColor.GRAY)));
+        }
+    }
+
+    private void reload(CommandSender sender) {
+        boolean ok = plugin.reloadGearSets();
+        sender.sendMessage(Component.text(ok ? "GearSets reloaded." : "Reload failed; check the console.",
+                ok ? NamedTextColor.GREEN : NamedTextColor.RED));
+    }
+
+    private void debug(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(Component.text("Run /gearsets debug as a player.", NamedTextColor.RED));
+            return;
+        }
+        PlayerInventory inventory = player.getInventory();
+        sender.sendMessage(Component.text("GearSets debug for " + player.getName() + ":", NamedTextColor.GRAY));
+        debugSlot(sender, "head", inventory.getHelmet());
+        debugSlot(sender, "chest", inventory.getChestplate());
+        debugSlot(sender, "legs", inventory.getLeggings());
+        debugSlot(sender, "feet", inventory.getBoots());
+
+        GearSet active = service.setFor(player);
+        if (active == null) {
+            sender.sendMessage(Component.text("Active set: none (all four tagged pieces, correct slots and materials required)",
+                    NamedTextColor.GRAY));
+        } else {
+            sender.sendMessage(Component.text("Active set: ", NamedTextColor.GRAY)
+                    .append(Component.text(active.id() + " (" + active.name() + ")", active.display().color())));
+        }
+    }
+
+    private void debugSlot(CommandSender sender, String slot, ItemStack item) {
+        SetDetector.Tag tag = service.tagsOf(item);
+        String description = item == null || item.getType().isAir()
+                ? "empty"
+                : item.getType() + (tag == null
+                        ? " (no GearSets tags)"
+                        : " (set=" + tag.set() + ", piece=" + tag.piece() + ")");
+        sender.sendMessage(Component.text(" - " + slot + ": " + description, NamedTextColor.DARK_GRAY));
+    }
+
+    private void usage(CommandSender sender) {
+        sender.sendMessage(Component.text("Usage: /gearsets give <player> <set> [piece|all] | list | reload | debug",
+                NamedTextColor.GRAY));
+    }
+
+    private static EquipmentSlot slotOf(String arg) {
+        return switch (arg.toLowerCase(Locale.ROOT)) {
+            case "head", "helmet" -> EquipmentSlot.HEAD;
+            case "chest", "chestplate" -> EquipmentSlot.CHEST;
+            case "legs", "leggings" -> EquipmentSlot.LEGS;
+            case "feet", "boots" -> EquipmentSlot.FEET;
+            default -> null;
+        };
+    }
+
+    private static List<String> matching(Collection<String> options, String prefix) {
+        String lower = prefix.toLowerCase(Locale.ROOT);
+        return options.stream()
+                .filter(option -> option.toLowerCase(Locale.ROOT).startsWith(lower))
+                .sorted()
+                .toList();
+    }
+}

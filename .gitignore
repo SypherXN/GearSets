@@ -1,0 +1,7 @@
+.gradle/
+build/
+.idea/
+*.iml
+plans/
+/opencode-usage.json
+/.code-review-graph/

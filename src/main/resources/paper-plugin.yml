@@ -1,0 +1,11 @@
+name: GearSets
+version: '1.0.0'
+main: dev.gearsets.GearSetsPlugin
+api-version: '26.2'
+description: Standalone gear-set plugin for Sakura 26.2.
+authors:
+  - GearSets
+permissions:
+  gearsets.admin:
+    description: Allows use of /gearsets give, list, reload and debug.
+    default: op
