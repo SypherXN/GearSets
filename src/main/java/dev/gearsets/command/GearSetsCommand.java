@@ -185,14 +185,13 @@ public final class GearSetsCommand implements BasicCommand {
         }
         sender.sendMessage(Component.text("Gear sets:", NamedTextColor.GRAY));
         for (GearSet set : service.sets().values()) {
-            GearSet.Effects effects = set.effects();
-            String stats = String.format(Locale.ROOT, " +%.1f%% dealt, -%.1f%% taken%s",
-                    effects.damageDealt(), effects.damageTaken(),
-                    effects.knockback() > 0 ? String.format(Locale.ROOT, ", -%.1f%% knockback", effects.knockback()) : "");
             sender.sendMessage(Component.text(" - ", NamedTextColor.DARK_GRAY)
                     .append(Component.text(set.id(), NamedTextColor.GRAY))
-                    .append(Component.text(" " + set.name(), set.display().color()))
-                    .append(Component.text(stats, NamedTextColor.GRAY)));
+                    .append(Component.text(" " + set.name(), set.display().color())));
+            List<Component> lore = ItemFactory.lore(set);
+            for (int i = 2; i < lore.size(); i++) {
+                sender.sendMessage(Component.text("     ", NamedTextColor.DARK_GRAY).append(lore.get(i)));
+            }
         }
     }
 

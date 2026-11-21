@@ -24,8 +24,9 @@ granted to operators by default.
 The plugin creates `plugins/GearSets/sets.yml` with six presets. The two new sets are:
 
 - **Grinder** (`grinder`, copper orange `#F07824`): +25% damage against mobs, double dropped mob XP and
-  double eligible common loot. The reward bonuses require a kill credited directly to the wearer;
-  they exclude automated kills and spawner mobs. Only selected plain vanilla loot is doubled;
+  double eligible common loot. The reward bonuses require a kill credited directly to the wearer and
+  work on spawner mobs too; automated kills that no player credits are excluded. Only selected plain
+  vanilla loot is doubled;
   rare and metadata-customised items are not. Plain plugin rewards identical to vanilla drops
   cannot be distinguished.
 - **Ranger** (`ranger`, forest green `#4E9B40`): +30% damage with arrows fired from a bow (not a

@@ -142,7 +142,7 @@ public final class GearSetsListeners implements Listener {
             return;
         }
         Player killer = mob.getKiller();
-        if (killer == null || !creditedKill(event.getDamageSource(), killer) || fromSpawner(mob)) {
+        if (killer == null || !creditedKill(event.getDamageSource(), killer)) {
             return;
         }
         GearSet set = service.setFor(killer);
@@ -194,10 +194,6 @@ public final class GearSetsListeners implements Listener {
     private static boolean creditedKill(DamageSource source, Player killer) {
         Entity causing = source == null ? null : source.getCausingEntity();
         return causing != null && causing.getUniqueId().equals(killer.getUniqueId());
-    }
-
-    private static boolean fromSpawner(Mob mob) {
-        return MobRewards.spawnerSpawn(mob.fromMobSpawner(), mob.getEntitySpawnReason());
     }
 
     /**

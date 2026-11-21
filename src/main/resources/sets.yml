@@ -72,7 +72,7 @@ sets:
         material: LEATHER_BOOTS
         name: Phantom Steps
     effects:
-      damage-dealt: 15.0
+      damage-dealt: 25.0
       damage-taken: 0.0
       knockback: 0.0
       potion-effects:
@@ -132,7 +132,7 @@ sets:
         material: LEATHER_BOOTS
         name: Traveller Boots
     effects:
-      damage-dealt: 25.0
+      damage-dealt: 35.0
       damage-taken: 0.0
       knockback: 0.0
     display:

@@ -39,8 +39,8 @@ class ItemFactoryBonusTest {
                 "-20% knockback taken",
                 "+25% damage to mobs",
                 "+30% damage with bow arrows (not crossbows)",
-                "2× mob XP (no spawner mobs)",
-                "2× common mob loot (no spawner mobs)"), lines);
+                "2× mob XP",
+                "2× common mob loot"), lines);
         assertTrue(lines.get(2).contains("players"));
         assertFalse(lines.stream().anyMatch(line -> line.contains("crossbow damage")));
     }
@@ -89,8 +89,8 @@ class ItemFactoryBonusTest {
                 "+12.5% damage to players",
                 "-7.5% damage from entity hits",
                 "-2.5% knockback taken",
-                "0.5× mob XP (no spawner mobs)",
-                "1.5× common mob loot (no spawner mobs)"), plain(ItemFactory.lore(set)));
+                "0.5× mob XP",
+                "1.5× common mob loot"), plain(ItemFactory.lore(set)));
     }
 
     @Test

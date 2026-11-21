@@ -2,7 +2,6 @@ package dev.gearsets.logic;
 
 import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
-import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 
 import java.util.Map;
 import java.util.Set;
@@ -75,14 +74,6 @@ public final class MobRewards {
         }
         Set<Material> allowed = COMMON_DROPS.get(mobType);
         return allowed != null && allowed.contains(material);
-    }
-
-    /** Spawner-spawned mobs are excluded from XP and drop bonuses. */
-    public static boolean spawnerSpawn(boolean fromMobSpawner, SpawnReason reason) {
-        return fromMobSpawner
-                || reason == SpawnReason.SPAWNER
-                || reason == SpawnReason.TRIAL_SPAWNER
-                || reason == SpawnReason.OMINOUS_ITEM_SPAWNER;
     }
 
     /** Scales the XP already computed for the death, clamped and rounded to whole points. */

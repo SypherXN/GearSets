@@ -124,10 +124,10 @@ public final class ItemFactory {
                     + "% damage with bow arrows (not crossbows)");
         }
         if (effects.mobXpMultiplier() != 1.0) {
-            lines.add(number(effects.mobXpMultiplier()) + "× mob XP (no spawner mobs)");
+            lines.add(number(effects.mobXpMultiplier()) + "× mob XP");
         }
         if (effects.mobDropsMultiplier() > 1.0) {
-            lines.add(number(effects.mobDropsMultiplier()) + "× common mob loot (no spawner mobs)");
+            lines.add(number(effects.mobDropsMultiplier()) + "× common mob loot");
         }
         for (GearSet.SetPotion potion : effects.potions()) {
             lines.add(potionText(potion.type().getKey().getKey(), potion.amplifier()));

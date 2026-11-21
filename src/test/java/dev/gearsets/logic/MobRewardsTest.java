@@ -2,7 +2,6 @@ package dev.gearsets.logic;
 
 import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
-import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,17 +29,6 @@ class MobRewardsTest {
         assertFalse(MobRewards.isEligibleDrop(EntityType.SHULKER, Material.SHULKER_SHELL));
         assertFalse(MobRewards.isEligibleDrop(EntityType.ENDER_DRAGON, Material.DRAGON_EGG));
         assertFalse(MobRewards.isEligibleDrop(EntityType.ENDERMAN, Material.ENDER_PEARL));
-    }
-
-    @Test
-    void onlySpawnerOriginsAreExcludedFromRewards() {
-        assertTrue(MobRewards.spawnerSpawn(false, SpawnReason.SPAWNER));
-        assertTrue(MobRewards.spawnerSpawn(false, SpawnReason.TRIAL_SPAWNER));
-        assertTrue(MobRewards.spawnerSpawn(false, SpawnReason.OMINOUS_ITEM_SPAWNER));
-        assertTrue(MobRewards.spawnerSpawn(true, SpawnReason.NATURAL));
-        assertFalse(MobRewards.spawnerSpawn(false, SpawnReason.NATURAL));
-        assertFalse(MobRewards.spawnerSpawn(false, SpawnReason.EGG));
-        assertFalse(MobRewards.spawnerSpawn(false, null));
     }
 
     @Test
